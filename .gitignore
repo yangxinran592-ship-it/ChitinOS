@@ -2,3 +2,5 @@
 node_modules/
 dist/
 *.log
+# 本地视觉参考图（可能有版权，不上传）
+design-ref/
