@@ -1,10 +1,13 @@
 {
-  "name": "chitinos.github",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "chitinos",
+  "version": "0.1.0",
+  "description": "ChitinOS — 基于 MuJoCo 物理仿真的仿生机器人创造平台（Prototype v2）",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node scripts/vitest.mjs run",
+    "typecheck": "tsc --noEmit"
   },
   "repository": {
     "type": "git",
@@ -13,9 +16,24 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/yangxinran592-ship-it/ChitinOS/issues"
   },
-  "homepage": "https://github.com/yangxinran592-ship-it/ChitinOS#readme"
+  "homepage": "https://github.com/yangxinran592-ship-it/ChitinOS#readme",
+  "dependencies": {
+    "@mujoco/mujoco": "4.0.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20.19"
+  }
 }
