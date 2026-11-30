@@ -1,0 +1,82 @@
+:root {
+  --bg: #1b2129;
+  --panel: rgba(20, 25, 32, 0.78);
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #e6e9ee;
+  --muted: #8d96a3;
+  --accent: #e08a3c;
+  --ok: #5fc48a;
+  --warn: #e0b03c;
+  font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+
+#app { position: fixed; inset: 0; }
+#app canvas { display: block; width: 100%; height: 100%; }
+
+.panel {
+  position: absolute;
+  background: var(--panel);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.brand {
+  position: absolute; top: 16px; left: 20px;
+  display: flex; align-items: baseline; gap: 12px;
+  pointer-events: none;
+}
+.brand .logo { font-weight: 700; font-size: 18px; letter-spacing: 0.04em; }
+.brand .tag { color: var(--muted); font-size: 12px; }
+
+.metrics { top: 16px; right: 16px; width: 248px; padding: 14px 16px 10px; }
+.metrics h2 {
+  margin: 0 0 10px; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+.metrics dl { margin: 0; }
+.metrics dl > div {
+  display: flex; justify-content: space-between;
+  padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.metrics dt { color: var(--muted); }
+.metrics dd { margin: 0; font-variant-numeric: tabular-nums; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+.metrics dd[data-status='falling'] { color: var(--warn); }
+.metrics dd[data-status='contact'] { color: var(--accent); }
+.metrics dd[data-status='rest'] { color: var(--ok); }
+.metrics .foot { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+
+.timeline {
+  bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+}
+.timeline button {
+  min-width: 56px; height: 30px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04); color: var(--text);
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.timeline button:hover { background: rgba(255, 255, 255, 0.1); }
+.timeline button.active { border-color: var(--accent); color: var(--accent); }
+.timeline .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+.timeline .clock {
+  min-width: 84px; text-align: right; padding-left: 6px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 13px;
+}
+
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: var(--bg); color: var(--muted); font-size: 14px; white-space: pre-wrap; text-align: center;
+}
+.overlay.error { color: #ff8a80; padding: 24px; }
+
+@media (max-width: 640px) {
+  .metrics { top: auto; bottom: 72px; right: 8px; left: 8px; width: auto; }
+  .brand { left: 12px; }
+}

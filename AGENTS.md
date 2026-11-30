@@ -85,7 +85,7 @@ public/         模型、HDR 等静态资源（单个文件 < 5 MB）
 
 ```
 npm install
-npm run dev      # 本地开发
+npm run dev      # 本地开发，打开 http://localhost:5173/ChitinOS/
 npm run build    # 生成 dist/
 npm test         # 运行测试
 ```
