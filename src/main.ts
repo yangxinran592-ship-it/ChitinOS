@@ -1,11 +1,12 @@
 import wasmUrl from '@mujoco/mujoco/mujoco.wasm?url';
-import { DROP_BOX, GROUND, SIM } from './config/physics';
-import { RestDetector } from './metrics/rest';
+import { SIM } from './config/physics';
+import { GAIT_TIMING, HEXAPOD_DEFAULTS, type HexapodParams } from './config/robot';
 import { loadMujoco } from './physics/mujoco';
-import { Simulation } from './physics/simulation';
-import { Viewport } from './render/viewport';
-import { DROP_BOX_JOINT, dropBoxMjcf } from './scenes/dropBox';
-import { Hud, showOverlay } from './ui/hud';
+import { gaitAmplitude, theoreticalSpeed } from './robot/gait';
+import { HexapodRun } from './robot/hexapodRun';
+import { Viewport, type Quality } from './render/viewport';
+import { Hud, showOverlay, type RunStatus } from './ui/hud';
+import { ParamPanel } from './ui/paramPanel';
 import './ui/style.css';
 
 async function main() {
@@ -13,21 +14,37 @@ async function main() {
   const loading = showOverlay(root, '正在加载 MuJoCo 物理引擎…');
 
   const mj = await loadMujoco(wasmUrl);
-  const sim = new Simulation(mj, dropBoxMjcf());
-  const boxGeom = sim.geoms().find((g) => g.name === 'drop_box_geom') ?? null;
-
   const viewport = new Viewport(root);
-  viewport.build(sim);
 
-  const rest = new RestDetector();
+  let run!: HexapodRun;
   let playing = true;
-  let following = false;
+  let following = true;
+  let collision = false;
+  let quality: Quality = 'high';
   let accumulator = 0;
-  let atRest = false;
 
-  const stepOnce = () => {
-    sim.step();
-    atRest = rest.update(sim.time, sim.freeBodyState(DROP_BOX_JOINT));
+  const params = new ParamPanel(
+    root,
+    HEXAPOD_DEFAULTS,
+    (p) => load(p),
+    () => {
+      load(HEXAPOD_DEFAULTS);
+      return HEXAPOD_DEFAULTS;
+    },
+  );
+
+  /** 按参数重新生成 MJCF、仿真与画面。 */
+  const load = (p: HexapodParams) => {
+    run?.dispose();
+    run = new HexapodRun(mj, p);
+    viewport.build(run.sim);
+    viewport.follow(following ? run.sim.id('geom', 'torso_col') : null);
+    accumulator = 0;
+    params.setSummary({
+      massKg: run.sim.subtreeMass(run.rootBody),
+      joints: run.sim.model.nu,
+      theoreticalSpeed: theoreticalSpeed(p),
+    });
   };
 
   const hud = new Hud(
@@ -36,26 +53,43 @@ async function main() {
       onTogglePlay: () => hud.setPlaying((playing = !playing)),
       onStep: () => {
         hud.setPlaying((playing = false));
-        stepOnce();
+        run.step();
       },
       onReset: () => {
-        sim.reset();
-        rest.reset();
-        atRest = false;
+        run.reset();
         accumulator = 0;
       },
       onToggleFollow: () => {
         following = !following;
-        viewport.follow(following ? boxGeom : null);
+        viewport.follow(following ? run.sim.id('geom', 'torso_col') : null);
         hud.setFollowing(following);
+      },
+      onToggleCollision: () => {
+        collision = !collision;
+        viewport.setCollisionView(collision);
+        hud.setCollision(collision);
+      },
+      onToggleQuality: () => {
+        quality = quality === 'high' ? 'low' : 'high';
+        viewport.setQuality(quality);
+        hud.setQuality(quality);
       },
     },
     mj.mj_versionString(),
   );
-  hud.setTimestep(sim.timestep);
-  hud.setPlaying(playing);
 
+  load(HEXAPOD_DEFAULTS);
+  hud.setTimestep(run.sim.timestep);
+  hud.setPlaying(playing);
+  hud.setFollowing(following);
   loading.remove();
+
+  const status = (): RunStatus => {
+    const m = run.metrics;
+    if (m.fallen) return 'fallen';
+    if (run.sim.time < GAIT_TIMING.settleTime) return 'settling';
+    return gaitAmplitude(run.params, run.sim.time) < 1 ? 'starting' : 'walking';
+  };
 
   // 固定步长：物理以 timestep 推进，与显示帧率解耦；渲染帧只读取最新状态。
   let last = performance.now();
@@ -64,31 +98,23 @@ async function main() {
     last = now;
     if (playing) {
       accumulator += dt;
-      const ts = sim.timestep;
-      while (accumulator >= ts) {
-        stepOnce();
-        accumulator -= ts;
-      }
+      const n = Math.floor(accumulator / run.sim.timestep);
+      accumulator -= n * run.sim.timestep;
+      run.step(n);
     }
 
-    viewport.sync(sim);
+    viewport.sync(run.sim);
     viewport.render();
 
-    const s = sim.freeBodyState(DROP_BOX_JOINT);
-    hud.update({
-      time: sim.time,
-      height: s.position[2],
-      speed: Math.hypot(...s.linearVelocity),
-      contacts: sim.contactCount,
-      status: atRest ? 'rest' : sim.contactCount > 0 ? 'contact' : 'falling',
-      restAt: rest.restStart,
-    });
+    const m = run.metrics;
+    hud.update({ ...m, time: run.sim.time, theoreticalSpeed: theoreticalSpeed(run.params), status: status() });
+    hud.frame();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 
   // 便于在控制台检查。
-  Object.assign(window, { chitin: { sim, mj, config: { DROP_BOX, GROUND, SIM } } });
+  Object.assign(window, { chitin: { get run() { return run; }, mj, viewport } });
 }
 
 main().catch((err) => {
